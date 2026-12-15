@@ -1,0 +1,17 @@
+.ai-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.ai-stat { padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
+.ai-stat span { color: var(--text-muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.ai-stat b { font-size: 1.6rem; }
+.ai-topic { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.ai-topic > div { flex: 1; }
+.ai-topic > div .ai-muted { margin-left: 6px; }
+.ai-trend { color: var(--text-muted); font-size: 0.75rem; white-space: nowrap; }
+.ai-section { margin-top: 18px; }
+.ai-section-head { display: flex; justify-content: space-between; align-items: center; }
+.ai-select-sm { width: auto; padding: 6px 10px; }
+.ai-chart { position: relative; height: 280px; }
+.ai-roadmap-form { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 12px; align-items: end; margin-bottom: 12px; }
+.ai-weeks { list-style: none; padding: 0; display: grid; gap: 12px; margin: 14px 0; }
+.ai-weeks > li { padding: 16px 18px; }
+.ai-weeks h4 { margin: 0 0 8px; font-size: 1rem; }
+@media (max-width: 760px) { .ai-roadmap-form { grid-template-columns: 1fr 1fr; } }

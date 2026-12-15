@@ -1,0 +1,21 @@
+.ai-drop {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; cursor: pointer;
+  border-style: dashed; padding: 32px 20px; transition: var(--transition);
+}
+.ai-drop i { font-size: 2rem; color: var(--primary-light); }
+.ai-drop.over, .ai-drop:hover { border-color: var(--primary); background: rgba(6, 182, 212, 0.06); }
+.ai-privacy { font-size: 0.75rem; margin: 10px 0 16px; }
+.ai-resume-item { display: flex; align-items: center; margin-bottom: 8px; }
+.ai-resume-item.active { border-color: var(--border-glow); }
+.ai-resume-select {
+  flex: 1; display: flex; gap: 12px; align-items: center; padding: 12px 14px; background: none; border: none;
+  color: var(--text-primary); text-align: left; cursor: pointer; min-width: 0;
+}
+.ai-resume-select b { word-break: break-all; }
+.ai-icon-btn { background: none; border: none; color: var(--text-muted); padding: 12px 14px; cursor: pointer; }
+.ai-icon-btn:hover { color: var(--danger); }
+.ai-entry { padding: 6px 0; }
+.ai-entry p { margin: 2px 0 0; font-size: 0.85rem; }
+.ai-resume-form { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; align-items: end; margin-bottom: 16px; }
+.ai-resume-form button { grid-column: 1 / -1; justify-content: center; }
+@media (max-width: 760px) { .ai-resume-form { grid-template-columns: 1fr 1fr; } }

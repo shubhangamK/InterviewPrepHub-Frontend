@@ -1,0 +1,49 @@
+<article class="glass-card ai-qcard">
+  <header class="ai-qcard-meta">
+    <span class="ai-qnum">Q{{ index + 1 }}</span>
+    <span class="pill-badge pill-badge--primary">{{ question.questionType.replace('_', ' ') }}</span>
+    <span class="pill-badge" [ngClass]="question.difficulty === 'HARD' ? 'pill-badge--red' : question.difficulty === 'MEDIUM' ? 'pill-badge--amber' : 'pill-badge--green'">{{ question.difficulty }}</span>
+    <span class="ai-muted" *ngIf="question.topic">{{ question.technology }} · {{ question.topic }}</span>
+  </header>
+  <p class="ai-qtext">{{ question.question }}</p>
+  <p class="ai-based-on" *ngIf="question.basedOn"><i class="fas fa-file-lines"></i> Based on: {{ question.basedOn }}</p>
+
+  <div class="ai-actions">
+    <button type="button" class="btn-ghost ai-btn-sm" (click)="showAnswer = !showAnswer">
+      <i class="fas" [ngClass]="showAnswer ? 'fa-eye-slash' : 'fa-book-open'"></i> {{ showAnswer ? 'Hide' : 'Model answer' }}
+    </button>
+    <button type="button" class="btn-primary ai-btn-sm" (click)="practicing = !practicing" *ngIf="!evaluation">
+      <i class="fas fa-pen"></i> {{ practicing ? 'Cancel' : 'Answer & get feedback' }}
+    </button>
+  </div>
+
+  <div class="ai-answer-block" *ngIf="showAnswer">
+    <div class="ai-md" [innerHTML]="question.answer | aiMarkdown"></div>
+    <div *ngIf="question.explanation" class="ai-sub"><h5>Why</h5><div class="ai-md" [innerHTML]="question.explanation | aiMarkdown"></div></div>
+    <div *ngIf="question.example" class="ai-sub"><h5>Example</h5><div class="ai-md" [innerHTML]="question.example | aiMarkdown"></div></div>
+    <div *ngIf="question.keyPoints.length" class="ai-sub"><h5>Key points</h5><ul><li *ngFor="let k of question.keyPoints">{{ k }}</li></ul></div>
+    <div *ngIf="question.followUpQuestions.length" class="ai-sub"><h5>Likely follow-ups</h5><ul><li *ngFor="let f of question.followUpQuestions">{{ f }}</li></ul></div>
+  </div>
+
+  <form class="ai-practice" *ngIf="practicing && !evaluation" (ngSubmit)="submit()">
+    <div class="field-group" *ngIf="isCoding">
+      <label class="field-label" [for]="'lang-' + question.id"><i class="fas fa-code"></i> Language</label>
+      <input class="field-input" [id]="'lang-' + question.id" name="language" [(ngModel)]="language" maxlength="30" placeholder="e.g. Java, Python">
+    </div>
+    <textarea class="field-textarea" name="answer" rows="7" [(ngModel)]="answer" maxlength="12000"
+              [placeholder]="isCoding ? 'Paste your solution and explain your approach…' : 'Answer as you would in the interview…'"></textarea>
+    <div class="ai-actions">
+      <span class="ai-muted">{{ answer.length }}/12000</span>
+      <button type="submit" class="btn-primary ai-btn-sm" [disabled]="submitting || answer.trim().length < 2">
+        <span class="ai-spinner" *ngIf="submitting"></span>
+        <i class="fas fa-paper-plane" *ngIf="!submitting"></i> {{ submitting ? 'Evaluating…' : 'Submit for evaluation' }}
+      </button>
+    </div>
+    <div class="ai-alert ai-alert--error" *ngIf="error"><i class="fas fa-circle-exclamation"></i> {{ error }}</div>
+  </form>
+
+  <ng-container *ngIf="evaluation">
+    <app-ai-evaluation [evaluation]="evaluation"></app-ai-evaluation>
+    <button type="button" class="btn-ghost ai-btn-sm" (click)="retry()"><i class="fas fa-rotate"></i> Try again</button>
+  </ng-container>
+</article>

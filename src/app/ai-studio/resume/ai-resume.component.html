@@ -1,0 +1,92 @@
+<section class="ai-layout">
+  <aside class="ai-form">
+    <label class="glass-section ai-drop" [class.over]="dragOver"
+           (dragover)="$event.preventDefault(); dragOver = true" (dragleave)="dragOver = false" (drop)="onDrop($event)">
+      <input type="file" accept=".pdf,.docx,.txt" (change)="onFileInput($event)" [disabled]="uploading" hidden>
+      <ng-container *ngIf="!uploading">
+        <i class="fas fa-cloud-arrow-up"></i>
+        <b>Upload your resume</b>
+        <span class="ai-muted">PDF, DOCX or TXT · max 5 MB</span>
+      </ng-container>
+      <ng-container *ngIf="uploading">
+        <div class="spinner-ring"></div><span>Reading your resume…</span>
+      </ng-container>
+    </label>
+    <div class="ai-alert ai-alert--error" *ngIf="error"><i class="fas fa-circle-exclamation"></i> {{ error }}</div>
+    <p class="ai-muted ai-privacy"><i class="fas fa-lock"></i> Only the extracted text and profile are stored, privately to your account. Delete them anytime.</p>
+
+    <div class="ai-loading" *ngIf="loading"><div class="spinner-ring"></div></div>
+    <div class="glass-card ai-resume-item" *ngFor="let r of resumes" [class.active]="selected?.id === r.id">
+      <button type="button" class="ai-resume-select" (click)="select(r)">
+        <i class="fas fa-file-lines"></i>
+        <span><b>{{ r.fileName }}</b><br><small class="ai-muted">{{ r.createdAt | date: 'mediumDate' }}</small></span>
+      </button>
+      <button type="button" class="ai-icon-btn" (click)="remove(r)" [attr.aria-label]="'Delete ' + r.fileName"><i class="fas fa-trash"></i></button>
+    </div>
+  </aside>
+
+  <div class="ai-main">
+    <div class="empty-state-block glass-section" *ngIf="!selected && !loading">
+      <i class="fas fa-file-circle-plus"></i>
+      <h3>Practice on your own experience</h3>
+      <p>Upload a resume and the AI will extract your skills, roles and projects, then drill into them like a real interviewer.</p>
+    </div>
+
+    <ng-container *ngIf="selected?.profile as p">
+      <div class="glass-section">
+        <h3 class="ai-h3"><i class="fas fa-id-card"></i> {{ p.currentRole || 'Your profile' }}
+          <span class="ai-muted" *ngIf="p.totalExperienceYears != null"> · {{ p.totalExperienceYears }} yrs</span></h3>
+        <p *ngIf="p.summary">{{ p.summary }}</p>
+        <div class="ai-chips" *ngIf="p.technologies.length">
+          <span class="ai-chips-label">Technologies</span>
+          <span class="pill-badge pill-badge--primary" *ngFor="let t of p.technologies">{{ t }}</span>
+        </div>
+        <div class="ai-grid-2">
+          <div *ngIf="p.projects.length">
+            <h5>Projects</h5>
+            <div class="ai-entry" *ngFor="let pr of p.projects">
+              <b>{{ pr.name }}</b><span class="ai-muted" *ngIf="pr.technologies?.length"> · {{ pr.technologies!.join(', ') }}</span>
+              <p class="ai-muted" *ngIf="pr.description">{{ pr.description }}</p>
+            </div>
+          </div>
+          <div *ngIf="p.experience.length">
+            <h5>Experience</h5>
+            <div class="ai-entry" *ngFor="let e of p.experience">
+              <b>{{ e.role }}</b><span class="ai-muted"> · {{ e.company }} <span *ngIf="e.duration">({{ e.duration }})</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <form class="glass-section ai-section ai-resume-form" (ngSubmit)="generate()">
+        <div class="field-group">
+          <label class="field-label" for="focus">Focus</label>
+          <select class="field-input" id="focus" name="focus" [(ngModel)]="focus">
+            <option *ngFor="let f of focuses" [value]="f">{{ f }}</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="rdiff">Difficulty</label>
+          <select class="field-input" id="rdiff" name="difficulty" [(ngModel)]="difficulty">
+            <option *ngFor="let d of difficulties" [value]="d">{{ d }}</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="rcount">Questions</label>
+          <input class="field-input" id="rcount" type="number" name="count" [(ngModel)]="count" min="1" max="10">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="trole">Target role (optional)</label>
+          <input class="field-input" id="trole" name="targetRole" [(ngModel)]="targetRole" maxlength="80">
+        </div>
+        <button type="submit" class="btn-primary" [disabled]="generating || count < 1 || count > 10">
+          <span class="ai-spinner" *ngIf="generating"></span><i class="fas fa-bolt" *ngIf="!generating"></i>
+          {{ generating ? 'Generating…' : 'Generate resume questions' }}
+        </button>
+      </form>
+      <div class="ai-alert ai-alert--error" *ngIf="questionsError"><i class="fas fa-circle-exclamation"></i> {{ questionsError }}</div>
+      <div class="ai-alert ai-alert--ok" *ngIf="questionsInfo"><i class="fas fa-circle-check"></i> {{ questionsInfo }}</div>
+      <app-ai-question-card *ngFor="let q of questions; let i = index" [question]="q" [index]="i"></app-ai-question-card>
+    </ng-container>
+  </div>
+</section>

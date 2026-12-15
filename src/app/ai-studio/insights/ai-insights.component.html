@@ -1,0 +1,108 @@
+<div class="ai-loading" *ngIf="insightsLoading"><div class="spinner-ring"></div><span>Analysing your performance…</span></div>
+<div class="ai-alert ai-alert--error" *ngIf="insightsError"><i class="fas fa-circle-exclamation"></i> {{ insightsError }}</div>
+
+<ng-container *ngIf="insights as i">
+  <div class="ai-stats">
+    <div class="glass-card ai-stat"><span>Answers evaluated</span><b>{{ i.totalEvaluations }}</b></div>
+    <div class="glass-card ai-stat"><span>Average score</span><b [ngClass]="scoreClass(i.averageScore)">{{ i.averageScore ?? '–' }}</b></div>
+    <div class="glass-card ai-stat"><span>Mock interviews</span><b>{{ i.completedMockInterviews }}</b></div>
+    <div class="glass-card ai-stat"><span>Avg interview score</span><b [ngClass]="scoreClass(i.averageMockScore)">{{ i.averageMockScore ?? '–' }}</b></div>
+  </div>
+
+  <div class="empty-state-block glass-section" *ngIf="!i.totalEvaluations">
+    <i class="fas fa-chart-line"></i>
+    <h3>No practice data yet</h3>
+    <p>Answer a few questions or complete a mock interview — your weak topics and recommendations will show up here.</p>
+    <a routerLink="../practice" class="btn-primary ai-btn-sm"><i class="fas fa-wand-magic-sparkles"></i> Start practising</a>
+  </div>
+
+  <div class="ai-grid-2" *ngIf="i.totalEvaluations">
+    <div class="glass-section">
+      <h3 class="ai-h3"><i class="fas fa-triangle-exclamation"></i> Focus areas</h3>
+      <p class="ai-muted" *ngIf="!i.weakTopics.length">No weak topics — nice work. Keep pushing the difficulty up.</p>
+      <div class="ai-topic" *ngFor="let t of i.weakTopics">
+        <div><b>{{ t.topic }}</b> <span class="ai-muted">{{ t.technology }} · {{ t.attempts }} attempt(s)</span></div>
+        <span class="ai-trend"><i class="fas" [ngClass]="trendIcon(t.trend)"></i> {{ t.trend }}</span>
+        <span class="ai-score ai-score--sm" [ngClass]="scoreClass(t.averageScore)">{{ t.averageScore }}</span>
+      </div>
+      <div class="ai-chips" *ngIf="i.frequentMissingConcepts.length">
+        <span class="ai-chips-label">Concepts you keep missing</span>
+        <span class="pill-badge pill-badge--amber" *ngFor="let c of i.frequentMissingConcepts">{{ c.concept }} ×{{ c.occurrences }}</span>
+      </div>
+    </div>
+    <div class="glass-section">
+      <h3 class="ai-h3"><i class="fas fa-trophy"></i> Strengths</h3>
+      <p class="ai-muted" *ngIf="!i.strongTopics.length">Score 80+ on a topic to see it here.</p>
+      <div class="ai-topic" *ngFor="let t of i.strongTopics">
+        <div><b>{{ t.topic }}</b> <span class="ai-muted">{{ t.technology }}</span></div>
+        <span class="ai-trend"><i class="fas" [ngClass]="trendIcon(t.trend)"></i> {{ t.trend }}</span>
+        <span class="ai-score ai-score--sm" [ngClass]="scoreClass(t.averageScore)">{{ t.averageScore }}</span>
+      </div>
+      <div class="ai-chips" *ngIf="i.recommendedTopics.length">
+        <span class="ai-chips-label">Study next</span>
+        <span class="pill-badge pill-badge--primary" *ngFor="let r of i.recommendedTopics">{{ r }}</span>
+      </div>
+    </div>
+  </div>
+
+  <ng-container *ngIf="i.recommendedQuestions.length">
+    <h3 class="ai-h3"><i class="fas fa-repeat"></i> Recommended practice</h3>
+    <app-ai-question-card *ngFor="let q of i.recommendedQuestions; let n = index" [question]="q" [index]="n"></app-ai-question-card>
+  </ng-container>
+</ng-container>
+
+<div class="glass-section ai-section">
+  <div class="ai-section-head">
+    <h3 class="ai-h3"><i class="fas fa-chart-area"></i> Progress</h3>
+    <select class="field-input ai-select-sm" [(ngModel)]="progressDays" (change)="loadProgress()" aria-label="Progress period">
+      <option [ngValue]="14">14 days</option><option [ngValue]="30">30 days</option><option [ngValue]="90">90 days</option>
+    </select>
+  </div>
+  <div class="ai-alert ai-alert--error" *ngIf="progressError">{{ progressError }}</div>
+  <p class="ai-muted" *ngIf="progress && !progress.daily.length">No answers in this period.</p>
+  <div class="ai-chart" [hidden]="!progress?.daily?.length"><canvas #progressCanvas></canvas></div>
+</div>
+
+<div class="glass-section ai-section">
+  <h3 class="ai-h3"><i class="fas fa-route"></i> Personalised roadmap</h3>
+  <form class="ai-roadmap-form" (ngSubmit)="generateRoadmap()">
+    <div class="field-group">
+      <label class="field-label" for="rrole">Target role</label>
+      <input class="field-input" id="rrole" name="targetRole" [(ngModel)]="targetRole" maxlength="80">
+    </div>
+    <div class="field-group">
+      <label class="field-label" for="rweeks">Weeks</label>
+      <input class="field-input" id="rweeks" type="number" name="weeks" [(ngModel)]="weeks" min="1" max="12">
+    </div>
+    <div class="field-group">
+      <label class="field-label" for="rhours">Hours / week</label>
+      <input class="field-input" id="rhours" type="number" name="hours" [(ngModel)]="hoursPerWeek" min="1" max="60">
+    </div>
+    <button type="submit" class="btn-primary" [disabled]="roadmapGenerating || weeks < 1 || weeks > 12 || hoursPerWeek < 1 || hoursPerWeek > 60">
+      <span class="ai-spinner" *ngIf="roadmapGenerating"></span><i class="fas fa-route" *ngIf="!roadmapGenerating"></i>
+      {{ roadmapGenerating ? 'Planning…' : (roadmap ? 'Regenerate' : 'Build my roadmap') }}
+    </button>
+  </form>
+  <div class="ai-alert ai-alert--error" *ngIf="roadmapError"><i class="fas fa-circle-exclamation"></i> {{ roadmapError }}</div>
+  <div class="ai-loading" *ngIf="roadmapLoading"><div class="spinner-ring"></div></div>
+
+  <ng-container *ngIf="roadmap as r">
+    <p class="ai-muted">For {{ r.targetRole }} · {{ r.weeks }} weeks · created {{ r.createdAt | date: 'mediumDate' }}</p>
+    <p>{{ r.roadmap.summary }}</p>
+    <div class="ai-chips" *ngIf="r.roadmap.focusAreas.length">
+      <span class="pill-badge" *ngFor="let f of r.roadmap.focusAreas" [title]="f.reason || ''"
+            [ngClass]="f.priority === 'HIGH' ? 'pill-badge--red' : f.priority === 'MEDIUM' ? 'pill-badge--amber' : 'pill-badge--green'">{{ f.topic }}</span>
+    </div>
+    <ol class="ai-weeks">
+      <li class="glass-card" *ngFor="let w of r.roadmap.weeks; let n = index">
+        <h4>Week {{ w.week || n + 1 }} · {{ w.theme }}</h4>
+        <div class="ai-grid-2">
+          <div *ngIf="w.goals?.length"><h5>Goals</h5><ul><li *ngFor="let g of w.goals">{{ g }}</li></ul></div>
+          <div *ngIf="w.practiceTasks?.length"><h5>Practice</h5><ul><li *ngFor="let p of w.practiceTasks">{{ p }}</li></ul></div>
+        </div>
+        <p class="ai-muted" *ngIf="w.milestone"><i class="fas fa-flag"></i> {{ w.milestone }}</p>
+      </li>
+    </ol>
+    <div class="ai-list" *ngIf="r.roadmap.dailyHabits?.length"><h5>Daily habits</h5><ul><li *ngFor="let h of r.roadmap.dailyHabits">{{ h }}</li></ul></div>
+  </ng-container>
+</div>

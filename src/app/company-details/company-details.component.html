@@ -1,0 +1,158 @@
+<div class="details-wrapper">
+
+  <!-- Page Header -->
+  <div class="page-hero">
+    <div class="page-hero-inner">
+      <div class="back-btn" (click)="goBack()">
+        <i class="fas fa-arrow-left"></i> Back to Companies
+      </div>
+      <div class="page-hero-badge"><i class="fas fa-list-ul"></i> Interview Questions</div>
+      <h1 class="page-hero-title">Company <span class="gradient-text">Questions</span></h1>
+      <p class="page-hero-sub">Filter by level, role, and experience to find the most relevant questions for your target position.</p>
+      <div class="hero-actions">
+        <a [routerLink]="['/company/coding', companyId]" class="coding-nav-btn">
+          <i class="fas fa-code"></i> Practice Coding Questions
+        </a>
+      </div>
+    </div>
+    <div class="hero-orb hero-orb-1"></div>
+    <div class="hero-orb hero-orb-2"></div>
+  </div>
+
+  <div class="details-inner">
+
+    <!-- Filters Bar -->
+    <div class="filters-bar glass-card">
+      <div class="filters-title">
+        <i class="fas fa-sliders-h" style="color:#0891b2"></i>
+        <span>Filters</span>
+      </div>
+      <div class="filters-row">
+        <div class="filter-group">
+          <label class="filter-label">Level</label>
+          <select class="filter-select" [(ngModel)]="selectedDropLevel" (change)="onDropdownChange()">
+            <option value="">All Levels</option>
+            <option *ngFor="let level of levels" [value]="level">{{ level }}</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">Role</label>
+          <select class="filter-select" [(ngModel)]="selectedDropRole" (change)="onDropdownChange()">
+            <option value="">All Roles</option>
+            <option *ngFor="let role of roles" [value]="role">{{ role }}</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">Min Exp (yrs)</label>
+          <select class="filter-select" [(ngModel)]="selectedDropMinExperience" (change)="onDropdownChange()">
+            <option [value]="null">Any</option>
+            <option *ngFor="let exp of minExperiences" [value]="exp">{{ exp }} yrs</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">Max Exp (yrs)</label>
+          <select class="filter-select" [(ngModel)]="selectedDropMaxExperience" (change)="onDropdownChange()">
+            <option [value]="null">Any</option>
+            <option *ngFor="let exp of maxExperienceRange" [value]="exp">{{ exp }} yrs</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">Description</label>
+          <select class="filter-select" [(ngModel)]="selectedDropDescription" (change)="onDropdownChange()">
+            <option value="">All</option>
+            <option *ngFor="let desc of descriptions" [value]="desc">{{ desc }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="filters-actions">
+        <div class="search-mini-wrapper">
+          <i class="fas fa-search search-mini-icon"></i>
+          <input
+            type="text"
+            class="search-mini-input"
+            placeholder="Search questions..."
+            [(ngModel)]="searchTerm"
+            (keyup.enter)="onSearch()"
+          />
+        </div>
+        <button class="clear-btn" (click)="clearFilter()">
+          <i class="fas fa-times"></i> Clear Filters
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loading" class="loading-overlay">
+      <div class="loading-card glass-card">
+        <div class="loading-ring"></div>
+        <p class="loading-text">Loading questions...</p>
+        <p class="loading-note"><i class="fas fa-clock"></i> First-time load may take ~20 seconds as we use free cloud resources.</p>
+      </div>
+    </div>
+
+    <!-- Questions List -->
+    <div class="questions-list" *ngIf="!loading">
+      <div class="question-card glass-card" *ngFor="let question of questions; let i = index">
+
+        <!-- Card Header -->
+        <div class="question-card-header">
+          <div class="question-num"># {{ i + 1 }}</div>
+          <div class="question-tags">
+            <span class="qtag qtag--level" *ngIf="question.level">
+              <i class="fas fa-signal"></i> {{ question.level }}
+            </span>
+            <span class="qtag qtag--role" *ngIf="question.role">
+              <i class="fas fa-user-tie"></i> {{ question.role }}
+            </span>
+            <span class="qtag qtag--exp" *ngIf="question.min_experience != null">
+              <i class="fas fa-clock"></i> {{ question.min_experience }}–{{ question.max_experience }} yrs
+            </span>
+            <span class="qtag qtag--desc" *ngIf="question.description">
+              <i class="fas fa-tag"></i> {{ question.description }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Question -->
+        <div class="qa-section">
+          <div class="qa-block qa-block--question">
+            <div class="qa-label">
+              <i class="fas fa-question-circle"></i> Question
+            </div>
+            <div class="qa-content" [innerHTML]="question.question"></div>
+          </div>
+
+          <!-- Answer -->
+          <div class="qa-block qa-block--answer">
+            <div class="qa-label">
+              <i class="fas fa-lightbulb"></i> Answer
+            </div>
+            <div class="qa-content" [innerHTML]="question.answer"></div>
+          </div>
+        </div>
+
+        <!-- Admin delete button -->
+        <div class="card-footer" *ngIf="receivedMessage.length">
+          <button class="delete-q-btn" (click)="deleteCompanyQuestion(question.id)">
+            <i class="fas fa-trash-alt"></i> Delete Question
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Empty -->
+      <div class="empty-state" *ngIf="!loading && !questions.length">
+        <div class="empty-icon"><i class="fas fa-inbox"></i></div>
+        <h3>This company doesn't have any questions yet</h3>
+        <p>Check back later or try another company.</p>
+      </div>
+    </div>
+
+    <app-pagination
+      [currentPage]="currentPage"
+      [totalPages]="totalPages"
+      (pageChanged)="onPageChanged($event)">
+    </app-pagination>
+
+  </div>
+</div>

@@ -1,0 +1,101 @@
+<section class="ai-layout">
+  <form class="glass-section ai-form" (ngSubmit)="generate()" #f="ngForm">
+    <h3><i class="fas fa-wand-magic-sparkles"></i> Generate questions</h3>
+
+    <div class="field-group">
+      <label class="field-label" for="tech"><i class="fas fa-layer-group"></i> Technology</label>
+      <input class="field-input" id="tech" name="technology" [(ngModel)]="technology" list="tech-list" maxlength="60" required>
+      <datalist id="tech-list"><option *ngFor="let t of technologies" [value]="t"></option></datalist>
+    </div>
+    <div class="field-group">
+      <label class="field-label" for="topic"><i class="fas fa-tag"></i> Topic (optional)</label>
+      <input class="field-input" id="topic" name="topic" [(ngModel)]="topic" maxlength="120" placeholder="e.g. Concurrency, Indexing, Caching">
+    </div>
+    <div class="ai-row">
+      <div class="field-group">
+        <label class="field-label" for="difficulty"><i class="fas fa-signal"></i> Difficulty</label>
+        <select class="field-input" id="difficulty" name="difficulty" [(ngModel)]="difficulty">
+          <option *ngFor="let d of difficulties" [value]="d">{{ d }}</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="level"><i class="fas fa-user-graduate"></i> Level</label>
+        <select class="field-input" id="level" name="level" [(ngModel)]="level">
+          <option *ngFor="let l of levels" [value]="l">{{ l }}</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-group">
+      <span class="field-label"><i class="fas fa-list-check"></i> Question types</span>
+      <div class="ai-toggle-group">
+        <button type="button" *ngFor="let t of types" class="ai-toggle" [class.on]="selectedTypes.has(t.value)"
+                (click)="toggleType(t.value)" [attr.aria-pressed]="selectedTypes.has(t.value)">{{ t.label }}</button>
+      </div>
+    </div>
+    <div class="field-group">
+      <label class="field-label" for="count"><i class="fas fa-hashtag"></i> How many ({{ count }})</label>
+      <input type="range" id="count" name="count" min="1" max="10" [(ngModel)]="count" class="ai-range">
+    </div>
+
+    <button type="submit" class="btn-primary ai-full" [disabled]="!formValid || generating">
+      <span class="ai-spinner" *ngIf="generating"></span>
+      <i class="fas fa-bolt" *ngIf="!generating"></i> {{ generating ? 'Generating…' : 'Generate questions' }}
+    </button>
+    <div class="ai-alert ai-alert--error" *ngIf="generateError"><i class="fas fa-circle-exclamation"></i> {{ generateError }}</div>
+  </form>
+
+  <div class="ai-main">
+    <div class="ai-subtabs">
+      <button type="button" [class.active]="view === 'new'" (click)="setView('new')">Latest</button>
+      <button type="button" [class.active]="view === 'history'" (click)="setView('history')">My question bank</button>
+      <button type="button" [class.active]="view === 'evaluations'" (click)="setView('evaluations')">My evaluations</button>
+    </div>
+
+    <ng-container *ngIf="view === 'new'">
+      <div class="ai-alert ai-alert--ok" *ngIf="info"><i class="fas fa-circle-check"></i> {{ info }}</div>
+      <div class="ai-loading" *ngIf="generating"><div class="spinner-ring"></div><span>Crafting interview questions…</span></div>
+      <div class="empty-state-block" *ngIf="!generating && !generated.length">
+        <i class="fas fa-wand-magic-sparkles"></i>
+        <h3>No questions yet</h3>
+        <p>Pick a technology and generate a tailored set. Each question includes a model answer, key points and follow-ups.</p>
+      </div>
+      <app-ai-question-card *ngFor="let q of generated; let i = index" [question]="q" [index]="i"></app-ai-question-card>
+    </ng-container>
+
+    <ng-container *ngIf="view === 'history'">
+      <div class="ai-loading" *ngIf="historyLoading"><div class="spinner-ring"></div></div>
+      <div class="ai-alert ai-alert--error" *ngIf="historyError">{{ historyError }}</div>
+      <ng-container *ngIf="history && !historyLoading">
+        <div class="empty-state-block" *ngIf="!history.content.length"><i class="fas fa-box-open"></i><h3>Your bank is empty</h3></div>
+        <app-ai-question-card *ngFor="let q of history.content; let i = index" [question]="q" [index]="history.page * history.size + i"></app-ai-question-card>
+        <div class="ai-pager" *ngIf="history.totalPages > 1">
+          <button class="btn-ghost ai-btn-sm" [disabled]="history.page === 0" (click)="loadHistory(history.page - 1)"><i class="fas fa-chevron-left"></i></button>
+          <span>Page {{ history.page + 1 }} of {{ history.totalPages }}</span>
+          <button class="btn-ghost ai-btn-sm" [disabled]="history.page + 1 >= history.totalPages" (click)="loadHistory(history.page + 1)"><i class="fas fa-chevron-right"></i></button>
+        </div>
+      </ng-container>
+    </ng-container>
+
+    <ng-container *ngIf="view === 'evaluations'">
+      <div class="ai-loading" *ngIf="evaluationsLoading"><div class="spinner-ring"></div></div>
+      <div class="ai-alert ai-alert--error" *ngIf="evaluationsError">{{ evaluationsError }}</div>
+      <ng-container *ngIf="evaluations && !evaluationsLoading">
+        <div class="empty-state-block" *ngIf="!evaluations.content.length"><i class="fas fa-clipboard-check"></i><h3>No evaluations yet</h3><p>Answer a question to get feedback.</p></div>
+        <div class="glass-card ai-eval-row" *ngFor="let e of evaluations.content">
+          <button type="button" class="ai-eval-row-head" (click)="openEvaluationId = openEvaluationId === e.id ? null : e.id">
+            <span class="ai-score ai-score--sm" [ngClass]="scoreClass(e.overallScore)">{{ e.overallScore }}</span>
+            <span class="ai-eval-row-q">{{ e.question }}</span>
+            <span class="ai-muted">{{ e.createdAt | date: 'mediumDate' }}</span>
+            <i class="fas" [ngClass]="openEvaluationId === e.id ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+          </button>
+          <app-ai-evaluation *ngIf="openEvaluationId === e.id" [evaluation]="e"></app-ai-evaluation>
+        </div>
+        <div class="ai-pager" *ngIf="evaluations.totalPages > 1">
+          <button class="btn-ghost ai-btn-sm" [disabled]="evaluations.page === 0" (click)="loadEvaluations(evaluations.page - 1)"><i class="fas fa-chevron-left"></i></button>
+          <span>Page {{ evaluations.page + 1 }} of {{ evaluations.totalPages }}</span>
+          <button class="btn-ghost ai-btn-sm" [disabled]="evaluations.page + 1 >= evaluations.totalPages" (click)="loadEvaluations(evaluations.page + 1)"><i class="fas fa-chevron-right"></i></button>
+        </div>
+      </ng-container>
+    </ng-container>
+  </div>
+</section>

@@ -1,0 +1,58 @@
+<div class="ai-eval">
+  <div class="ai-eval-head">
+    <div class="ai-score" [ngClass]="scoreClass">
+      <span class="ai-score-val">{{ evaluation.overallScore }}</span><span class="ai-score-max">/100</span>
+    </div>
+    <div class="ai-eval-summary">
+      <h4>Evaluation</h4>
+      <p *ngIf="evaluation.summary">{{ evaluation.summary }}</p>
+    </div>
+  </div>
+
+  <div class="ai-rubric">
+    <div class="ai-rubric-row" *ngFor="let r of rubric">
+      <span>{{ r.label }}</span>
+      <div class="ai-bar"><div class="ai-bar-fill" [style.width.%]="(r.value || 0) * 10"></div></div>
+      <b>{{ r.value ?? '–' }}/10</b>
+    </div>
+  </div>
+
+  <div class="ai-grid-2" *ngIf="!compact || evaluation.weaknesses.length">
+    <div class="ai-list ai-list--good" *ngIf="evaluation.strengths.length">
+      <h5><i class="fas fa-circle-check"></i> Strengths</h5>
+      <ul><li *ngFor="let s of evaluation.strengths">{{ s }}</li></ul>
+    </div>
+    <div class="ai-list ai-list--bad" *ngIf="evaluation.weaknesses.length">
+      <h5><i class="fas fa-circle-xmark"></i> Weaknesses</h5>
+      <ul><li *ngFor="let w of evaluation.weaknesses">{{ w }}</li></ul>
+    </div>
+  </div>
+
+  <div class="ai-chips" *ngIf="evaluation.missingConcepts.length">
+    <span class="ai-chips-label">Missing concepts</span>
+    <span class="pill-badge pill-badge--amber" *ngFor="let c of evaluation.missingConcepts">{{ c }}</span>
+  </div>
+
+  <div class="ai-list" *ngIf="evaluation.suggestedImprovements.length">
+    <h5><i class="fas fa-arrow-trend-up"></i> How to improve</h5>
+    <ul><li *ngFor="let i of evaluation.suggestedImprovements">{{ i }}</li></ul>
+  </div>
+
+  <div class="ai-coding" *ngIf="evaluation.codingAnalysis as c">
+    <h5><i class="fas fa-code"></i> Code analysis</h5>
+    <div class="ai-coding-grid">
+      <div><span>Correct</span><b>{{ c.isCorrect === true ? 'Yes' : c.isCorrect === false ? 'No' : '–' }}</b></div>
+      <div><span>Time</span><b>{{ c.timeComplexity || '–' }}</b></div>
+      <div><span>Space</span><b>{{ c.spaceComplexity || '–' }}</b></div>
+      <div><span>Optimal time</span><b>{{ c.optimalTimeComplexity || '–' }}</b></div>
+    </div>
+    <p *ngIf="c.edgeCasesMissed?.length"><b>Edge cases missed:</b> {{ c.edgeCasesMissed!.join(', ') }}</p>
+    <p *ngIf="c.edgeCasesHandled?.length"><b>Handled:</b> {{ c.edgeCasesHandled!.join(', ') }}</p>
+  </div>
+
+  <button type="button" class="btn-ghost ai-btn-sm" (click)="showIdeal = !showIdeal">
+    <i class="fas" [ngClass]="showIdeal ? 'fa-eye-slash' : 'fa-lightbulb'"></i>
+    {{ showIdeal ? 'Hide ideal answer' : 'Show ideal answer' }}
+  </button>
+  <div class="ai-md" *ngIf="showIdeal" [innerHTML]="evaluation.idealAnswer | aiMarkdown"></div>
+</div>

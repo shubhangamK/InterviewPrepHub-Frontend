@@ -1,0 +1,31 @@
+<div class="page-wrapper">
+  <section class="ai-hero">
+    <div class="ai-hero-inner">
+      <span class="pill-badge pill-badge--primary"><i class="fas fa-wand-magic-sparkles"></i> AI Studio</span>
+      <h1>Prepare with an <span class="gradient-text">AI interviewer</span></h1>
+      <p>Generate tailored questions, get rubric-based feedback, run adaptive mock interviews and follow a roadmap built from your own performance.</p>
+    </div>
+  </section>
+
+  <div class="ai-shell">
+    <nav class="ai-tabs" aria-label="AI Studio sections">
+      <a *ngFor="let t of tabs" [routerLink]="t.path" routerLinkActive="active" class="ai-tab">
+        <i class="fas" [ngClass]="t.icon"></i><span>{{ t.label }}</span>
+      </a>
+    </nav>
+
+    <div class="ai-alert ai-alert--warn" *ngIf="status && !status.configured">
+      <i class="fas fa-triangle-exclamation"></i>
+      AI is not configured on the server yet, so AI actions will fail. Ask the administrator to set the provider API key.
+    </div>
+    <div class="ai-alert ai-alert--error" *ngIf="statusError">
+      <i class="fas fa-circle-exclamation"></i> {{ statusError }}
+    </div>
+
+    <router-outlet></router-outlet>
+
+    <p class="ai-footnote" *ngIf="status?.configured">
+      <i class="fas fa-microchip"></i> Powered by {{ status?.provider }} · {{ status?.model }}. AI feedback can be wrong — verify important details.
+    </p>
+  </div>
+</div>
